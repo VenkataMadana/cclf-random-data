@@ -37,14 +37,24 @@ OPEN_END_DATE = "9999-12-31"
 
 # Describes each model's ID length and the run types (Y = monthly, R = run-out)
 # used in its filenames.
+# Models that receive CCLFs in IP Version 43. VTAPM was retired in IP 41, and PCF and
+# the KCC KCF option in IP 42.
+# key: (filename prefix, entity id digits, filename segment, run types, gets Table 26)
 MODELS = {
-    "A": (4, "YR"),     # Shared Savings Program
-    "F": (3, "YR"),     # VTAPM
-    "D": (4, "YR"),     # ACO REACH
-    "K": (4, "Y"),      # KCC (KCF option)
-    "C": (4, "Y"),      # KCC (CKCC option)
-    "P": (6, "Y"),      # PCF
+    "A": ("A", 4, "ACO", "YR", True),          # Shared Savings Program
+    "D": ("D", 4, "ACO", "YR", False),         # ACO REACH
+    "C": ("C", 4, "ACO", "Y", False),          # KCC
+    "IOTA": ("IOTA", 3, "PRT", "Y", True),     # IOTA
 }
+
+
+# The models to write files for: CCLF_MODELS (comma separated keys of MODELS), or all.
+def active_models():
+    wanted = [m.strip() for m in os.environ.get("CCLF_MODELS", "").split(",") if m.strip()]
+    unknown = set(wanted) - set(MODELS)
+    if unknown:
+        raise ValueError(f"unknown model(s): {', '.join(sorted(unknown))}; use {', '.join(MODELS)}")
+    return {m: MODELS[m] for m in (wanted or MODELS)}
 
 # Describes the name and record length of each file type in the PDF.
 FILE_TYPES = {
@@ -54,7 +64,7 @@ FILE_TYPES = {
     "CCLF4": ("Part A Diagnosis Code File.", 112),
     "CCLF5": ("Part B Physicians File.", 388),
     "CCLF6": ("Part B DME File.", 247),
-    "CCLF7": ("Part D File.", 195),
+    "CCLF7": ("Part D File.", 230),
     "CCLF8": ("Beneficiary Demographics File.", 549),
     "CCLF9": ("BENE XREF File.", 55),
     "CCLFA": ("Part A BE and Demo Codes File.", 324),
@@ -253,11 +263,16 @@ def print_progress(type, date, index, count):
 # year in the ZC element is the claims' year, which is not the file date's year
 # for December claims.
 def get_file_names(code, date):
+    return [name for _, name in get_model_file_names(code, date)]
+
+
+# (model, filename) pairs for a ZC code, for the active models and their run types.
+def get_model_file_names(code, date):
     ids = get_aco_ids()
     year = str(get_claims_year())[-2:]
     return [
-        f"P.{model}{ids[model]}.ACO.ZC{code}{run}{year}.D{date}.T0102030"
-        for model, (_, runs) in MODELS.items()
+        (model, f"P.{prefix}{ids[model]}.{segment}.ZC{code}{run}{year}.D{date}.T0102030")
+        for model, (prefix, _, segment, runs, _) in active_models().items()
         for run in runs
     ]
 
@@ -305,11 +320,11 @@ def write_summary_files(date):
             record_count = sum(1 for _ in f)
         details += f"{type.ljust(7)}|{name.ljust(43)}|{str(record_count).rjust(11)}|{str(record_length).rjust(5)} \n"
 
-    for file in get_file_names("0", date):
+    for model, file in get_model_file_names("0", date):
         print(f"\tCreating CCLF0 {file}...")
         with open(f"{output_dir}/{file}", "w") as f:
             f.write(header)
 
-            # Only these models receive Table 26.
-            if file.startswith(("P.A", "P.F", "P.P")):
+            # Only Shared Savings Program and IOTA receive Table 26.
+            if MODELS[model][4]:
                 f.write(details)

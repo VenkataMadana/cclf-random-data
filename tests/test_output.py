@@ -36,7 +36,11 @@ CLAIM_TYPES = {
     "CCLFB": PART_B_TYPES,
 }
 NULL_DATES = {"1000-01-01", "9999-12-31"}
-FILE_NAME_IDS = {"A": 4, "F": 3, "D": 4, "K": 4, "C": 4, "P": 6}
+# IP Version 43 models: entity id digits, filename segment, run types.
+FILE_NAME_IDS = {"A": 4, "D": 4, "C": 4, "IOTA": 3}
+SEGMENTS = {"A": "ACO", "D": "ACO", "C": "ACO", "IOTA": "PRT"}
+RUN_TYPES = {"A": "YR", "D": "YR", "C": "Y", "IOTA": "Y"}
+SUMMARY_DETAIL_MODELS = ("P.A", "P.IOTA")
 MBI = re.compile(r"[1-9][AC-HJKMNP-RT-Y][0-9AC-HJKMNP-RT-Y]\d[AC-HJKMNP-RT-Y][0-9AC-HJKMNP-RT-Y]\d[AC-HJKMNP-RT-Y]{2}\d{2}")
 
 
@@ -358,13 +362,14 @@ class OutputTest(GeneratedFilesTest):
         ids = {}
         for file_type in list(LAYOUTS) + ["CCLF0"]:
             names = os.listdir(os.path.join(self.delivery, file_type))
-            self.assertEqual(len(names), 9, file_type)
+            self.assertEqual(len(names), sum(len(r) for r in RUN_TYPES.values()), file_type)
             for name in names:
-                match = re.fullmatch(rf"P\.([AFDKCP])(\d+)\.ACO\.ZC{file_type[-1]}([YR])24\.D240901\.T\d{{7}}", name)
+                match = re.fullmatch(rf"P\.(IOTA|[ADC])(\d+)\.(ACO|PRT)\.ZC{file_type[-1]}([YR])24\.D240901\.T\d{{7}}", name)
                 self.assertIsNotNone(match, name)
-                model, entity, run = match.groups()
+                model, entity, segment, run = match.groups()
                 self.assertEqual(len(entity), FILE_NAME_IDS[model], name)
-                self.assertTrue(run == "Y" or model in "AFD", name)
+                self.assertEqual(segment, SEGMENTS[model], name)
+                self.assertIn(run, RUN_TYPES[model], name)
                 self.assertEqual(ids.setdefault(model, entity), entity, name)
 
     def test_summary_file_reports_real_counts(self):
@@ -373,7 +378,7 @@ class OutputTest(GeneratedFilesTest):
             with open(os.path.join(folder, name)) as f:
                 lines = f.read().splitlines()
             self.assertEqual(lines[0], f"{'File Number':13}|{'File Description':20}|{'Total Records Count':20}|{'Record Length':13}")
-            if not name.startswith(("P.A", "P.F", "P.P")):
+            if not name.startswith(SUMMARY_DETAIL_MODELS):
                 self.assertEqual(len(lines), 1, name)
                 continue
             self.assertEqual(len(lines), 1 + len(LAYOUTS), name)
@@ -740,3 +745,29 @@ class RunTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModelSelectionTest(unittest.TestCase):
+    def test_models_option_limits_the_files(self):
+        temp = tempfile.mkdtemp()
+        try:
+            project = os.path.join(temp, "project")
+            copy_project(project)
+            subprocess.run(
+                [sys.executable, "main.py", "--seed", "2", "--beneficiaries", "20", "--providers", "20",
+                 "--claims", "40", "--models", "A"],
+                cwd=project, check=True, capture_output=True,
+            )
+            delivery = os.path.join(project, "_output", "240901")
+            for file_type in list(LAYOUTS) + ["CCLF0"]:
+                names = sorted(os.listdir(os.path.join(delivery, file_type)))
+                self.assertEqual([n.split(".")[1][0] + n.split(".")[3][3] for n in names], ["AR", "AY"], file_type)
+            result = subprocess.run(
+                [sys.executable, "main.py", "--models", "X"], cwd=project, capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("unknown model", result.stderr)
+            # The failed run did not delete the earlier output.
+            self.assertTrue(os.path.isdir(delivery))
+        finally:
+            shutil.rmtree(temp)

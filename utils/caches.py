@@ -627,7 +627,7 @@ def next_claim_num(claims_year, claims_month):
 
 # Each model has one fake entity whose ID appears in all of its filenames.
 def generate_aco_ids():
-    return { model: faker.numerify("#" * length) for model, (length, _) in MODELS.items() }
+    return { model: faker.numerify("#" * spec[1]) for model, spec in MODELS.items() }
 
 
 # Cache data with key.

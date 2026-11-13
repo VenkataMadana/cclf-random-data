@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 sys.path.append("./utils/")
-from utils import purge_output_folder, seed_random, write_summary_files
+from utils import active_models, purge_output_folder, seed_random, write_summary_files
 from caches import cache_all
 
 
@@ -29,12 +29,19 @@ parser.add_argument("--seed", type=int, help="repeat an earlier run by reusing i
 parser.add_argument("--beneficiaries", type=int, default=number_of_beneficiaries)
 parser.add_argument("--providers", type=int, default=number_of_providers)
 parser.add_argument("--claims", type=int, default=number_of_claims)
+parser.add_argument(
+    "--models",
+    help="comma-separated models to write files for (A, D, C, IOTA); default all",
+)
 args = parser.parse_args()
+if args.models:
+    os.environ["CCLF_MODELS"] = args.models
 
 # Every run has a seed, and it is printed so that the run can be repeated.
 seed = args.seed if args.seed is not None else random.randrange(2**32)
 print(f"Seed: {seed}")
 seed_random(seed)
+active_models()  # fail on an unknown --models value before deleting anything
 
 # Clean up date from previous runs.
 purge_output_folder()

@@ -200,7 +200,7 @@ LAYOUTS = {
         ("CLM_LINE_SRVC_UNIT_QTY", 83, 106, "-9(18).9999"),
         ("CLM_LINE_DAYS_SUPLY_QTY", 107, 115, "9(09)"),
         ("PRVDR_PRSBNG_ID_QLFYR_CD", 116, 117, "X(02)"),
-        ("CLM_PRSBNG_PRVDR_GNRC_ID_NUM", 118, 137, "X(20)"),
+        ("BLANK", 118, 137, "X(20)"),
         ("CLM_LINE_BENE_PMT_AMT", 138, 150, "-9(9).99"),
         ("CLM_ADJSMT_TYPE_CD", 151, 152, "X(02)"),
         ("CLM_EFCTV_DT", 153, 162, "DATE"),
@@ -208,6 +208,7 @@ LAYOUTS = {
         ("CLM_LINE_RX_SRVC_RFRNC_NUM", 173, 184, "9(12)"),
         ("CLM_LINE_RX_FILL_NUM", 185, 193, "X(09)"),
         ("CLM_PHRMCY_SRVC_TYPE_CD", 194, 195, "X(02)"),
+        ("CLM_PRSBNG_PRVDR_GNRC_ID_NUM", 196, 230, "X(35)"),
     ],
     "CCLF8": [
         ("BENE_MBI_ID", 1, 11, "X(11)"),

@@ -41,7 +41,7 @@ with open_cache_file("CCLF7") as f:
         line += claim["rx_qty"].rjust(24)       # CLM_LINE_SRVC_UNIT_QTY
         line += claim["rx_days"].zfill(9)       # CLM_LINE_DAYS_SUPLY_QTY
         line += "01"                            # PRVDR_PRSBNG_ID_QLFYR_CD
-        line += claim["ref_npi"].ljust(20)      # CLM_PRSBNG_PRVDR_GNRC_ID_NUM
+        line += "".ljust(20)                    # BLANK (prescriber's old position, IP v39+)
         line += claim["pmt_amt"].rjust(13)      # CLM_LINE_BENE_PMT_AMT
         line += claim["adj"].ljust(2)           # CLM_ADJSMT_TYPE_CD
         line += claim["efctv_dt"]               # CLM_EFCTV_DT
@@ -49,8 +49,9 @@ with open_cache_file("CCLF7") as f:
         line += rint().zfill(12)                # CLM_LINE_RX_SRVC_RFRNC_NUM  
         line += rint().rjust(9)                 # CLM_LINE_RX_FILL_NUM
 
-        # 21
+        # 21-22
         line += claim["pharm"].ljust(2)         # CLM_PHRMCY_SRVC_TYPE_CD
+        line += claim["ref_npi"].ljust(35)      # CLM_PRSBNG_PRVDR_GNRC_ID_NUM
 
         line += "\n"
 
