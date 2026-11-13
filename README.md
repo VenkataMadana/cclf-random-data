@@ -13,11 +13,33 @@ data based on the specifications provided in the PDF.
 
 ## Setup
 
-Install the pinned dependency. The project is tested on Python 3.14.
+The project is tested on Python 3.14. Create a virtual environment in `.venv`
+(already in `.gitignore`), activate it, and install the pinned dependency.
+
+On macOS or Linux:
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
+
+On Windows, in PowerShell:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+If PowerShell blocks the activation script, allow local scripts for your user
+first with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. In Command
+Prompt, activate with `.venv\Scripts\activate.bat` instead.
+
+Activate the environment in each new terminal before running the commands below,
+and run `deactivate` to leave it. While it is active, `python` points to the
+environment's Python on every platform. On Windows, use `python` wherever this
+README says `python3`.
 
 ## Generating files
 
